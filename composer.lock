@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "f9b338659f01e2901633f1d62e9def68",
+    "content-hash": "0de534702aa92b0a29b3230c9c0e61a3",
     "packages": [
         {
             "name": "psr/cache",
@@ -2186,7 +2186,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-02-23T15:04:35+00:00"
+            "time": "2026-02-23T15:04:35+00:00",
+            "published-time": "2026-02-23T15:04:46+00:00"
         },
         {
             "name": "phpstan/phpstan-phpunit",
@@ -6093,9 +6094,9 @@
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {
-        "php": "~8.2.0 || ~8.3.0 || ~8.4.0 || ~8.5.0",
+        "php": "~8.2.0 || ~8.3.0 || ~8.4.0 || ~8.5.0 || ~8.6.0",
         "ext-openssl": "*"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
