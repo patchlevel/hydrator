@@ -99,7 +99,7 @@ final class BaseCryptographerTest extends TestCase
         $cipherKey = new CipherKey('key-789', 'subject-baz', 'secret-key', 'aes-256-gcm', new DateTimeImmutable());
 
         $cipherKeyStore = $this->createMock(CipherKeyStore::class);
-        $cipherKeyStore->method('get')->with('key-789')->willReturn($cipherKey);
+        $cipherKeyStore->expects($this->once())->method('get')->with('key-789')->willReturn($cipherKey);
 
         $cipherKeyFactory = $this->createMock(CipherKeyFactory::class);
         $cipherKeyFactory->expects($this->never())->method('__invoke');
@@ -141,9 +141,9 @@ final class BaseCryptographerTest extends TestCase
     public function testSupports(mixed $value, bool $supported): void
     {
         $cryptographer = new BaseCryptographer(
-            $this->createMock(Cipher::class),
-            $this->createMock(CipherKeyStore::class),
-            $this->createMock(CipherKeyFactory::class),
+            $this->createStub(Cipher::class),
+            $this->createStub(CipherKeyStore::class),
+            $this->createStub(CipherKeyFactory::class),
         );
 
         self::assertEquals($supported, $cryptographer->supports($value));

@@ -226,7 +226,7 @@ final class StackHydratorTest extends TestCase
         self::assertEquals($expect, $data);
     }
 
-    #[RequiresPhp('>=8.5')]
+    #[RequiresPhp('>= 8.5.0')]
     public function testExtractWithInlineNormalizer(): void
     {
         $event = new ProfileCreatedWithInlineNormalizer(
@@ -413,7 +413,7 @@ final class StackHydratorTest extends TestCase
         self::assertEquals(Email::fromString('other@patchlevel.de'), $processedDto->email);
     }
 
-    #[RequiresPhp('>=8.5')]
+    #[RequiresPhp('>= 8.5.0')]
     public function testHydrateWithInlineNormalizer(): void
     {
         $expected = new ProfileCreatedWithInlineNormalizer(
@@ -771,7 +771,7 @@ final class StackHydratorTest extends TestCase
         }
     }
 
-    #[RequiresPhp('>=8.4')]
+    #[RequiresPhp('>= 8.4.0')]
     public function testLazyHydrate(): void
     {
         $event = $this->hydrator->hydrate(
@@ -791,7 +791,7 @@ final class StackHydratorTest extends TestCase
         self::assertEquals($expected, $event);
     }
 
-    #[RequiresPhp('<8.4')]
+    #[RequiresPhp('< 8.4.0')]
     public function testLazyNotSupported(): void
     {
         $event = $this->hydrator->hydrate(
@@ -807,7 +807,7 @@ final class StackHydratorTest extends TestCase
         self::assertEquals($expected, $event);
     }
 
-    #[RequiresPhp('>=8.4')]
+    #[RequiresPhp('>= 8.4.0')]
     public function testLazyExtract(): void
     {
         $event = $this->hydrator->hydrate(
@@ -958,7 +958,7 @@ final class StackHydratorTest extends TestCase
 
     public function testAllMiddlewaresSkipped(): void
     {
-        $middleware = $this->createMock(SkippableMiddleware::class);
+        $middleware = $this->createStub(SkippableMiddleware::class);
         $middleware
             ->method('skip')
             ->willReturn(Skip::Both);
