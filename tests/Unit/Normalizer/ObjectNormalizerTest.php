@@ -49,7 +49,7 @@ final class ObjectNormalizerTest extends TestCase
 
     public function testNormalizeWithNull(): void
     {
-        $hydrator = $this->createMock(Hydrator::class);
+        $hydrator = $this->createStub(Hydrator::class);
 
         $normalizer = new ObjectNormalizer(ProfileCreated::class);
 
@@ -58,7 +58,7 @@ final class ObjectNormalizerTest extends TestCase
 
     public function testDenormalizeWithNull(): void
     {
-        $hydrator = $this->createMock(Hydrator::class);
+        $hydrator = $this->createStub(Hydrator::class);
 
         $normalizer = new ObjectNormalizer(ProfileCreated::class);
 
@@ -71,7 +71,7 @@ final class ObjectNormalizerTest extends TestCase
         $this->expectExceptionCode(0);
         $this->expectExceptionMessage('type "Patchlevel\Hydrator\Tests\Unit\Fixture\ProfileCreated|null" was expected but "string" was passed.');
 
-        $hydrator = $this->createMock(Hydrator::class);
+        $hydrator = $this->createStub(Hydrator::class);
 
         $normalizer = new ObjectNormalizer(ProfileCreated::class);
         $normalizer->normalize('foo', [Hydrator::HYDRATOR => $hydrator]);
@@ -117,6 +117,26 @@ final class ObjectNormalizerTest extends TestCase
         $this->assertEquals(
             $expected,
             $normalizer->denormalize(['profileId' => '1', 'email' => 'info@patchlevel.de'], [Hydrator::HYDRATOR => $hydrator]),
+        );
+    }
+
+    public function testDenormalizePassesNonArrayValueToHydrator(): void
+    {
+        $hydrator = $this->createMock(Hydrator::class);
+
+        $expected = ProfileId::fromString('1');
+
+        $hydrator->expects($this->once())->method('hydrate')->with(
+            ProfileId::class,
+            '1',
+        )
+            ->willReturn($expected);
+
+        $normalizer = new ObjectNormalizer(ProfileId::class);
+
+        $this->assertEquals(
+            $expected,
+            $normalizer->denormalize('1', [Hydrator::HYDRATOR => $hydrator]),
         );
     }
 

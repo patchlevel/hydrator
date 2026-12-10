@@ -18,7 +18,7 @@ final class ArrayNormalizerTest extends TestCase
 {
     public function testNormalizeWithNull(): void
     {
-        $innerNormalizer = $this->createMock(Normalizer::class);
+        $innerNormalizer = $this->createStub(Normalizer::class);
 
         $normalizer = new ArrayNormalizer($innerNormalizer);
         $this->assertEquals(null, $normalizer->normalize(null, []));
@@ -26,7 +26,7 @@ final class ArrayNormalizerTest extends TestCase
 
     public function testDenormalizeWithNull(): void
     {
-        $innerNormalizer = $this->createMock(Normalizer::class);
+        $innerNormalizer = $this->createStub(Normalizer::class);
 
         $normalizer = new ArrayNormalizer($innerNormalizer);
         $this->assertEquals(null, $normalizer->denormalize(null, []));
@@ -37,7 +37,7 @@ final class ArrayNormalizerTest extends TestCase
         $this->expectException(InvalidArgument::class);
         $this->expectExceptionCode(0);
 
-        $innerNormalizer = $this->createMock(Normalizer::class);
+        $innerNormalizer = $this->createStub(Normalizer::class);
 
         $normalizer = new ArrayNormalizer($innerNormalizer);
         $normalizer->normalize('foo', []);
@@ -48,7 +48,7 @@ final class ArrayNormalizerTest extends TestCase
         $this->expectException(InvalidArgument::class);
         $this->expectExceptionCode(0);
 
-        $innerNormalizer = $this->createMock(Normalizer::class);
+        $innerNormalizer = $this->createStub(Normalizer::class);
 
         $normalizer = new ArrayNormalizer($innerNormalizer);
         $normalizer->denormalize('foo', []);
@@ -235,7 +235,7 @@ final class ArrayNormalizerTest extends TestCase
 
     public function testInnerNormalizer(): void
     {
-        $innerNormalizer = $this->createMock(Normalizer::class);
+        $innerNormalizer = $this->createStub(Normalizer::class);
         $normalizer = new ArrayNormalizer($innerNormalizer);
 
         self::assertSame($innerNormalizer, $normalizer->innerNormalizer());

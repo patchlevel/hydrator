@@ -316,7 +316,7 @@ final class GeneratedStackHydratorTest extends TestCase
         self::assertEquals($expect, $data);
     }
 
-    #[RequiresPhp('>=8.5')]
+    #[RequiresPhp('>= 8.5.0')]
     public function testExtractWithInlineNormalizer(): void
     {
         $event = new ProfileCreatedWithInlineNormalizer(
@@ -559,7 +559,7 @@ final class GeneratedStackHydratorTest extends TestCase
         self::assertEquals($expect, $object);
     }
 
-    #[RequiresPhp('>=8.5')]
+    #[RequiresPhp('>= 8.5.0')]
     public function testHydrateWithInlineNormalizer(): void
     {
         $expected = new ProfileCreatedWithInlineNormalizer(
@@ -754,7 +754,7 @@ final class GeneratedStackHydratorTest extends TestCase
         self::assertSame('foo', $dto->name());
     }
 
-    #[RequiresPhp('>=8.4')]
+    #[RequiresPhp('>= 8.4.0')]
     public function testHydrateAsymmetricVisibility(): void
     {
         $data = ['name' => 'foo', 'age' => 12, 'note' => 'note'];
@@ -798,7 +798,7 @@ final class GeneratedStackHydratorTest extends TestCase
         self::assertInstanceOf(ReflectionMapper::class, self::mappers($hydrator)[ProfileCreated::class]);
     }
 
-    #[RequiresPhp('>=8.4')]
+    #[RequiresPhp('>= 8.4.0')]
     public function testLazyHydrate(): void
     {
         $event = $this->hydrator->hydrate(
@@ -818,7 +818,7 @@ final class GeneratedStackHydratorTest extends TestCase
         self::assertEquals($expected, $event);
     }
 
-    #[RequiresPhp('<8.4')]
+    #[RequiresPhp('< 8.4.0')]
     public function testLazyNotSupported(): void
     {
         $event = $this->hydrator->hydrate(
@@ -834,7 +834,7 @@ final class GeneratedStackHydratorTest extends TestCase
         self::assertEquals($expected, $event);
     }
 
-    #[RequiresPhp('>=8.4')]
+    #[RequiresPhp('>= 8.4.0')]
     public function testLazyExtract(): void
     {
         $event = $this->hydrator->hydrate(
@@ -969,7 +969,7 @@ final class GeneratedStackHydratorTest extends TestCase
         $mapper = self::mappers($this->hydrator)[ProfileCreated::class];
 
         self::assertInstanceOf(GeneratedMapper::class, $mapper);
-        self::assertStringStartsWith(MapperFiles::NAMESPACE . '\\', $mapper::class);
+        self::assertStringStartsWith(MapperFiles::GENERATED_NAMESPACE . '\\', $mapper::class);
     }
 
     public function testNestedObjectsAreInlinedWithoutOtherMiddlewares(): void
