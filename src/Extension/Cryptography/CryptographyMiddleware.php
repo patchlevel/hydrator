@@ -7,10 +7,11 @@ namespace Patchlevel\Hydrator\Extension\Cryptography;
 use Closure;
 use Patchlevel\Hydrator\Extension\Cryptography\Cipher\DecryptionFailed;
 use Patchlevel\Hydrator\Extension\Cryptography\Store\CipherKeyNotExists;
+use Patchlevel\Hydrator\Mapper\Mapper;
 use Patchlevel\Hydrator\Metadata\ClassMetadata;
+use Patchlevel\Hydrator\Metadata\PropertyMetadata;
 use Patchlevel\Hydrator\Middleware\Skip;
 use Patchlevel\Hydrator\Middleware\SkippableMiddleware;
-use Patchlevel\Hydrator\Middleware\Stack;
 use Stringable;
 
 use function array_key_exists;
@@ -30,12 +31,13 @@ final class CryptographyMiddleware implements SkippableMiddleware
      * @param ClassMetadata<T>     $metadata
      * @param array<string, mixed> $data
      * @param array<string, mixed> $context
+     * @param Mapper<T>            $next
      *
      * @return T
      *
      * @template T of object
      */
-    public function hydrate(ClassMetadata $metadata, array $data, array $context, Stack $stack): object
+    public function hydrate(ClassMetadata $metadata, array $data, array $context, Mapper $next): object
     {
         $context[SubjectIds::class] = $subjectIds = $this->resolveSubjectIds($metadata, $data, $context);
 
@@ -46,9 +48,10 @@ final class CryptographyMiddleware implements SkippableMiddleware
                 continue;
             }
 
-            $value = $data[$propertyMetadata->fieldName] ?? null;
+            $field = self::field($propertyMetadata, $data);
+            $value = $field === null ? null : $data[$field];
 
-            if ($value === null) {
+            if ($field === null || $value === null) {
                 continue;
             }
 
@@ -59,7 +62,7 @@ final class CryptographyMiddleware implements SkippableMiddleware
             $subjectId = $subjectIds->get($info->subjectIdName);
 
             try {
-                $data[$propertyMetadata->fieldName] = $this->cryptographer->decrypt($subjectId, $value);
+                $data[$field] = $this->cryptographer->decrypt($subjectId, $value);
             } catch (DecryptionFailed | CipherKeyNotExists) {
                 $fallback = $info->fallback instanceof Closure
                     ? ($info->fallback)($subjectId)
@@ -69,32 +72,28 @@ final class CryptographyMiddleware implements SkippableMiddleware
                     $fallback = $propertyMetadata->normalizer->normalize($fallback, $context);
                 }
 
-                $data[$propertyMetadata->fieldName] = $fallback;
+                $data[$field] = $fallback;
             }
         }
 
-        return $stack->next()->hydrate(
-            $metadata,
-            $data,
-            $context,
-            $stack,
-        );
+        return $next->hydrate($data, $context);
     }
 
     /**
      * @param ClassMetadata<T>     $metadata
      * @param T                    $object
      * @param array<string, mixed> $context
+     * @param Mapper<T>            $next
      *
      * @return array<string, mixed>
      *
      * @template T of object
      */
-    public function extract(ClassMetadata $metadata, object $object, array $context, Stack $stack): array
+    public function extract(ClassMetadata $metadata, object $object, array $context, Mapper $next): array
     {
         $context[SubjectIds::class] = $subjectIds = $this->resolveSubjectIds($metadata, $object, $context);
 
-        $data = $stack->next()->extract($metadata, $object, $context, $stack);
+        $data = $next->extract($object, $context);
 
         foreach ($metadata->properties as $propertyMetadata) {
             $info = $propertyMetadata->extras[SensitiveDataInfo::class] ?? null;
@@ -139,6 +138,26 @@ final class CryptographyMiddleware implements SkippableMiddleware
     }
 
     /**
+     * The key of the property in the data: the field name or, for data stored under a former name, the first alias.
+     *
+     * @param array<string, mixed> $data
+     */
+    private static function field(PropertyMetadata $property, array $data): string|null
+    {
+        if (array_key_exists($property->fieldName, $data)) {
+            return $property->fieldName;
+        }
+
+        foreach ($property->aliases as $alias) {
+            if (array_key_exists($alias, $data)) {
+                return $alias;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * @param array<string, mixed>|object $data
      * @param array<string, mixed>        $context
      */
@@ -160,11 +179,13 @@ final class CryptographyMiddleware implements SkippableMiddleware
 
         foreach ($mapping->nameToField as $name => $fieldName) {
             if (is_array($data)) {
-                if (!array_key_exists($fieldName, $data)) {
+                $field = self::field($metadata->propertyForField($fieldName), $data);
+
+                if ($field === null) {
                     throw new MissingSubjectIdForField($metadata->className, $fieldName);
                 }
 
-                $subjectId = $data[$fieldName];
+                $subjectId = $data[$field];
             } else {
                 $property = $metadata->propertyForField($fieldName);
                 $subjectId = $property->getValue($data);

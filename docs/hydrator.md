@@ -7,21 +7,18 @@ resolves [normalizers](normalizer.md) from metadata.
 
 ## Create the hydrator
 
-The recommended way is the `StackHydratorBuilder` with the `CoreExtension`.
-The `CoreExtension` registers the `TransformMiddleware`, which does the actual
-property mapping, and the `BuiltInGuesser`, which picks normalizers for enums,
-date types and nested objects.
+The recommended way is the `StackHydratorBuilder`. It maps the properties with
+reflection and comes with the `BuiltInGuesser`, which picks normalizers for
+enums, date types and nested objects.
 
 ```php
-use Patchlevel\Hydrator\CoreExtension;
 use Patchlevel\Hydrator\StackHydratorBuilder;
 
 $hydrator = (new StackHydratorBuilder())
-    ->useExtension(new CoreExtension())
     ->build();
 ```
 If you don't need any extensions, you can also instantiate the `StackHydrator`
-directly, it defaults to the same middleware and guesser:
+directly, it behaves the same as a hydrator built by the builder:
 
 ```php
 use Patchlevel\Hydrator\StackHydrator;
@@ -133,6 +130,33 @@ You can rename a property without a backwards compatibility break in your stored
 data by keeping the old serialized name with `NormalizedName`.
 :::
 
+### Aliases
+
+If you rename the field itself, already stored data still uses the old name.
+List the former names as aliases: while hydrating, the first alias in the data
+is used if the field is missing. Extracting always writes the new name, so the
+stored data catches up over time.
+
+```php
+use Patchlevel\Hydrator\Attribute\NormalizedName;
+
+final class Profile
+{
+    #[NormalizedName('name', aliases: ['profile_name', 'username'])]
+    public string $name;
+}
+```
+```php
+$profile = $hydrator->hydrate(Profile::class, ['profile_name' => 'patchlevel']);
+```
+:::note
+Field names and aliases have to be unique within a class, including its parent
+classes. Middlewares, [upcasters](upcasting.md) and
+[lifecycle hooks](lifecycle-hooks.md) see the data as it is stored, with the
+alias. The [cryptography](cryptography.md) extension knows the aliases and also
+decrypts sensitive data stored under a former name.
+:::
+
 ## Ignore properties
 
 Sometimes it is necessary to exclude properties. You can do that with the
@@ -183,3 +207,4 @@ value does not fit the property type.
 * [How normalizers convert complex types](normalizer.md)
 * [How to hydrate objects lazily](lazy.md)
 * [How to hook into the hydration process](extensions.md)
+* [How to speed up hydration with generated code](generated-code.md)
