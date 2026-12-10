@@ -969,7 +969,7 @@ final class GeneratedStackHydratorTest extends TestCase
         $mapper = self::mappers($this->hydrator)[ProfileCreated::class];
 
         self::assertInstanceOf(GeneratedMapper::class, $mapper);
-        self::assertStringStartsWith(MapperFiles::NAMESPACE . '\\', $mapper::class);
+        self::assertStringStartsWith(MapperFiles::GENERATED_NAMESPACE . '\\', $mapper::class);
     }
 
     public function testNestedObjectsAreInlinedWithoutOtherMiddlewares(): void
