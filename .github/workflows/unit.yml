@@ -9,6 +9,10 @@ on:
       - "[0-9]+.[0-9]+.x"
       - "renovate/*"
 
+concurrency:
+  group: ${{ github.workflow_ref }}
+  cancel-in-progress: true
+
 jobs:
     phpunit:
         name: "Unit tests"
@@ -36,7 +40,7 @@ jobs:
                       operating-system: "windows-latest"
         steps:
             - name: "Checkout"
-              uses: actions/checkout@v6
+              uses: actions/checkout@v7
 
             - name: "Install PHP"
               uses: "shivammathur/setup-php@2.40.0"

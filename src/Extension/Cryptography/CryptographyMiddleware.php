@@ -8,9 +8,9 @@ use Closure;
 use Patchlevel\Hydrator\Extension\Cryptography\Cipher\DecryptionFailed;
 use Patchlevel\Hydrator\Extension\Cryptography\Store\CipherKeyNotExists;
 use Patchlevel\Hydrator\Metadata\ClassMetadata;
-use Patchlevel\Hydrator\Middleware\Middleware;
+use Patchlevel\Hydrator\Middleware\Skip;
+use Patchlevel\Hydrator\Middleware\SkippableMiddleware;
 use Patchlevel\Hydrator\Middleware\Stack;
-use Patchlevel\Hydrator\Normalizer\NormalizerWithContext;
 use Stringable;
 
 use function array_key_exists;
@@ -19,8 +19,7 @@ use function is_array;
 use function is_int;
 use function is_string;
 
-/** @experimental */
-final class CryptographyMiddleware implements Middleware
+final class CryptographyMiddleware implements SkippableMiddleware
 {
     public function __construct(
         private readonly Cryptographer $cryptographer,
@@ -39,12 +38,6 @@ final class CryptographyMiddleware implements Middleware
     public function hydrate(ClassMetadata $metadata, array $data, array $context, Stack $stack): object
     {
         $context[SubjectIds::class] = $subjectIds = $this->resolveSubjectIds($metadata, $data, $context);
-
-        if ($context[LegacyCryptographyDecryptMiddleware::class] ?? false) {
-            unset($context[LegacyCryptographyDecryptMiddleware::class]);
-
-            return $stack->next()->hydrate($metadata, $data, $context, $stack);
-        }
 
         foreach ($metadata->properties as $propertyMetadata) {
             $info = $propertyMetadata->extras[SensitiveDataInfo::class] ?? null;
@@ -73,11 +66,7 @@ final class CryptographyMiddleware implements Middleware
                     : $info->fallback;
 
                 if ($propertyMetadata->normalizer) {
-                    if ($propertyMetadata->normalizer instanceof NormalizerWithContext) {
-                        $fallback = $propertyMetadata->normalizer->normalize($fallback, $context);
-                    } else {
-                        $fallback = $propertyMetadata->normalizer->normalize($fallback);
-                    }
+                    $fallback = $propertyMetadata->normalizer->normalize($fallback, $context);
                 }
 
                 $data[$propertyMetadata->fieldName] = $fallback;
@@ -130,6 +119,26 @@ final class CryptographyMiddleware implements Middleware
     }
 
     /**
+     * @param ClassMetadata<T> $metadata
+     *
+     * @template T of object
+     */
+    public function skip(ClassMetadata $metadata): Skip
+    {
+        if (($metadata->extras[SubjectIdFieldMapping::class] ?? null) instanceof SubjectIdFieldMapping) {
+            return Skip::None;
+        }
+
+        foreach ($metadata->properties as $propertyMetadata) {
+            if (($propertyMetadata->extras[SensitiveDataInfo::class] ?? null) instanceof SensitiveDataInfo) {
+                return Skip::None;
+            }
+        }
+
+        return Skip::Both;
+    }
+
+    /**
      * @param array<string, mixed>|object $data
      * @param array<string, mixed>        $context
      */
@@ -161,11 +170,7 @@ final class CryptographyMiddleware implements Middleware
                 $subjectId = $property->getValue($data);
 
                 if ($property->normalizer) {
-                    if ($property->normalizer instanceof NormalizerWithContext) {
-                        $subjectId = $property->normalizer->normalize($subjectId, $context);
-                    } else {
-                        $subjectId = $property->normalizer->normalize($subjectId);
-                    }
+                    $subjectId = $property->normalizer->normalize($subjectId, $context);
                 }
             }
 

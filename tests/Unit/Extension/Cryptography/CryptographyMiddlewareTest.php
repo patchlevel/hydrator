@@ -8,7 +8,6 @@ use Patchlevel\Hydrator\Extension\Cryptography\Cipher\DecryptionFailed;
 use Patchlevel\Hydrator\Extension\Cryptography\Cryptographer;
 use Patchlevel\Hydrator\Extension\Cryptography\CryptographyMetadataEnricher;
 use Patchlevel\Hydrator\Extension\Cryptography\CryptographyMiddleware;
-use Patchlevel\Hydrator\Extension\Cryptography\LegacyCryptographyDecryptMiddleware;
 use Patchlevel\Hydrator\Extension\Cryptography\MissingSubjectIdForField;
 use Patchlevel\Hydrator\Extension\Cryptography\Store\CipherKeyNotExists;
 use Patchlevel\Hydrator\Extension\Cryptography\SubjectIds;
@@ -16,6 +15,7 @@ use Patchlevel\Hydrator\Extension\Cryptography\UnsupportedSubjectId;
 use Patchlevel\Hydrator\Metadata\AttributeMetadataFactory;
 use Patchlevel\Hydrator\Metadata\ClassMetadata;
 use Patchlevel\Hydrator\Middleware\Middleware;
+use Patchlevel\Hydrator\Middleware\Skip;
 use Patchlevel\Hydrator\Middleware\Stack;
 use Patchlevel\Hydrator\Middleware\TransformMiddleware;
 use Patchlevel\Hydrator\Tests\Unit\Extension\Cryptography\Fixture\SensitiveDataProfileCreated;
@@ -163,41 +163,6 @@ final class CryptographyMiddlewareTest extends TestCase
         self::assertSame($expected, $result);
     }
 
-    public function testSkipDecryptBecauseLegacyMiddleware(): void
-    {
-        $cryptographer = $this->createMock(Cryptographer::class);
-        $cryptographer->expects($this->never())->method('decrypt');
-
-        $data = ['profileId' => 'foo', 'email' => 'info@patchlevel.de'];
-
-        $expected = new ProfileCreated(
-            ProfileId::fromString('foo'),
-            Email::fromString('info@patchlevel.de'),
-        );
-
-        $metadata = $this->metadata(ProfileCreated::class);
-
-        $otherMiddleware = $this->createMock(Middleware::class);
-        $stack = new Stack([$otherMiddleware]);
-
-        $otherMiddleware
-            ->expects($this->once())
-            ->method('hydrate')
-            ->with($metadata, $data, [SubjectIds::class => new SubjectIds()], $stack)
-            ->willReturn($expected);
-
-        $middleware = new CryptographyMiddleware($cryptographer);
-
-        $result = $middleware->hydrate(
-            $metadata,
-            $data,
-            [LegacyCryptographyDecryptMiddleware::class => true],
-            $stack,
-        );
-
-        self::assertSame($expected, $result);
-    }
-
     public function testDecryptWithCipherKeyNotExists(): void
     {
         $cryptographer = $this->createMock(Cryptographer::class);
@@ -276,6 +241,27 @@ final class CryptographyMiddlewareTest extends TestCase
         self::assertInstanceOf(SensitiveDataProfileCreated::class, $result);
         self::assertEquals(ProfileId::fromString('foo'), $result->profileId);
         self::assertEquals(Email::fromString('info@patchlevel.de'), $result->email);
+    }
+
+    public function testSkipClassWithoutSensitiveData(): void
+    {
+        $middleware = new CryptographyMiddleware(
+            $this->createMock(Cryptographer::class),
+        );
+
+        self::assertSame(Skip::Both, $middleware->skip($this->metadata(ProfileCreated::class)));
+    }
+
+    public function testDoNotSkipClassWithSensitiveData(): void
+    {
+        $middleware = new CryptographyMiddleware(
+            $this->createMock(Cryptographer::class),
+        );
+
+        self::assertSame(
+            Skip::None,
+            $middleware->skip($this->metadata(SensitiveDataProfileCreated::class)),
+        );
     }
 
     /** @param class-string $class */

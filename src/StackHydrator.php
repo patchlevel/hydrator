@@ -8,21 +8,32 @@ use Patchlevel\Hydrator\Metadata\AttributeMetadataFactory;
 use Patchlevel\Hydrator\Metadata\ClassMetadata;
 use Patchlevel\Hydrator\Metadata\ClassNotFound;
 use Patchlevel\Hydrator\Metadata\MetadataFactory;
+use Patchlevel\Hydrator\Middleware\AllMiddlewaresSkipped;
 use Patchlevel\Hydrator\Middleware\Middleware;
+use Patchlevel\Hydrator\Middleware\Skip;
+use Patchlevel\Hydrator\Middleware\SkippableMiddleware;
 use Patchlevel\Hydrator\Middleware\Stack;
 use Patchlevel\Hydrator\Middleware\TransformMiddleware;
 use Patchlevel\Hydrator\Normalizer\HydratorAwareNormalizer;
 use ReflectionClass;
 
 use function array_key_exists;
+use function is_array;
 
 use const PHP_VERSION_ID;
 
-/** @experimental */
-final class StackHydrator implements HydratorWithContext
+final class StackHydrator implements Hydrator
 {
     /** @var array<class-string, ClassMetadata> */
     private array $classMetadata = [];
+
+    /** @var array<class-string, non-empty-list<Middleware>> */
+    private array $hydrateMiddlewares = [];
+
+    /** @var array<class-string, non-empty-list<Middleware>> */
+    private array $extractMiddlewares = [];
+
+    private readonly bool $hasSkippableMiddlewares;
 
     /** @param list<Middleware> $middlewares */
     public function __construct(
@@ -33,18 +44,29 @@ final class StackHydrator implements HydratorWithContext
         if ($middlewares === []) {
             throw new MissingMiddlewares();
         }
+
+        $hasSkippableMiddlewares = false;
+
+        foreach ($middlewares as $middleware) {
+            if ($middleware instanceof SkippableMiddleware) {
+                $hasSkippableMiddlewares = true;
+
+                break;
+            }
+        }
+
+        $this->hasSkippableMiddlewares = $hasSkippableMiddlewares;
     }
 
     /**
      * @param class-string<T>      $class
-     * @param array<string, mixed> $data
      * @param array<string, mixed> $context
      *
      * @return T
      *
      * @template T of object
      */
-    public function hydrate(string $class, array $data, array $context = []): object
+    public function hydrate(string $class, mixed $data, array $context = []): object
     {
         try {
             $metadata = $this->metadata($class);
@@ -52,8 +74,22 @@ final class StackHydrator implements HydratorWithContext
             throw new ClassNotSupported($class, $e);
         }
 
+        if ($metadata->normalizer) {
+            $return = $metadata->normalizer->denormalize($data, $context);
+
+            if (!$return instanceof $class) {
+                throw new ObjectRequired($class, $metadata->normalizer::class);
+            }
+
+            return $return;
+        }
+
+        if (!is_array($data)) {
+            throw new ArrayDataRequired($class);
+        }
+
         if (PHP_VERSION_ID < 80400) {
-            $stack = new Stack($this->middlewares);
+            $stack = new Stack($this->middlewaresFor($metadata, Skip::Hydrate));
 
             return $stack->next()->hydrate($metadata, $data, $context, $stack);
         }
@@ -61,14 +97,14 @@ final class StackHydrator implements HydratorWithContext
         $lazy = $metadata->lazy ?? $this->defaultLazy;
 
         if (!$lazy) {
-            $stack = new Stack($this->middlewares);
+            $stack = new Stack($this->middlewaresFor($metadata, Skip::Hydrate));
 
             return $stack->next()->hydrate($metadata, $data, $context, $stack);
         }
 
         return (new ReflectionClass($class))->newLazyProxy(
             function () use ($metadata, $data, $context): object {
-                $stack = new Stack($this->middlewares);
+                $stack = new Stack($this->middlewaresFor($metadata, Skip::Hydrate));
 
                 return $stack->next()->hydrate($metadata, $data, $context, $stack);
             },
@@ -78,15 +114,66 @@ final class StackHydrator implements HydratorWithContext
     /**
      * @param array<string, mixed> $context
      *
-     * @return array<string, mixed>
+     * @throws HydratorException
      */
-    public function extract(object $object, array $context = []): array
+    public function extract(object $object, array $context = []): mixed
     {
         $metadata = $this->metadata($object::class);
 
-        $stack = new Stack($this->middlewares);
+        if ($metadata->normalizer) {
+            return $metadata->normalizer->normalize($object, $context);
+        }
+
+        $stack = new Stack($this->middlewaresFor($metadata, Skip::Extract));
 
         return $stack->next()->extract($metadata, $object, $context, $stack);
+    }
+
+    /**
+     * @param ClassMetadata<T>            $metadata
+     * @param Skip::Hydrate|Skip::Extract $direction
+     *
+     * @return non-empty-list<Middleware>
+     *
+     * @template T of object
+     */
+    private function middlewaresFor(ClassMetadata $metadata, Skip $direction): array
+    {
+        if (!$this->hasSkippableMiddlewares) {
+            return $this->middlewares;
+        }
+
+        $cached = $direction === Skip::Hydrate
+            ? $this->hydrateMiddlewares[$metadata->className] ?? null
+            : $this->extractMiddlewares[$metadata->className] ?? null;
+
+        if ($cached !== null) {
+            return $cached;
+        }
+
+        $middlewares = [];
+
+        foreach ($this->middlewares as $middleware) {
+            if ($middleware instanceof SkippableMiddleware) {
+                $skip = $middleware->skip($metadata);
+
+                if ($skip === $direction || $skip === Skip::Both) {
+                    continue;
+                }
+            }
+
+            $middlewares[] = $middleware;
+        }
+
+        if ($middlewares === []) {
+            throw new AllMiddlewaresSkipped($metadata->className);
+        }
+
+        if ($direction === Skip::Hydrate) {
+            return $this->hydrateMiddlewares[$metadata->className] = $middlewares;
+        }
+
+        return $this->extractMiddlewares[$metadata->className] = $middlewares;
     }
 
     /**
@@ -104,7 +191,7 @@ final class StackHydrator implements HydratorWithContext
 
         $this->classMetadata[$class] = $metadata = $this->metadataFactory->metadata($class);
 
-        foreach ($metadata->properties() as $property) {
+        foreach ($metadata->properties as $property) {
             if (!($property->normalizer instanceof HydratorAwareNormalizer)) {
                 continue;
             }

@@ -7,13 +7,17 @@ namespace Patchlevel\Hydrator\Tests\Unit;
 use DateTime;
 use DateTimeImmutable;
 use DateTimeZone;
+use Patchlevel\Hydrator\ArrayDataRequired;
 use Patchlevel\Hydrator\CircularReference;
 use Patchlevel\Hydrator\ClassNotSupported;
 use Patchlevel\Hydrator\CoreExtension;
 use Patchlevel\Hydrator\DenormalizationFailure;
 use Patchlevel\Hydrator\Metadata\AttributeMetadataFactory;
 use Patchlevel\Hydrator\Metadata\ClassMetadata;
+use Patchlevel\Hydrator\Middleware\AllMiddlewaresSkipped;
 use Patchlevel\Hydrator\Middleware\Middleware;
+use Patchlevel\Hydrator\Middleware\Skip;
+use Patchlevel\Hydrator\Middleware\SkippableMiddleware;
 use Patchlevel\Hydrator\Middleware\Stack;
 use Patchlevel\Hydrator\Middleware\TransformMiddleware;
 use Patchlevel\Hydrator\MissingMiddlewares;
@@ -21,12 +25,18 @@ use Patchlevel\Hydrator\NormalizationFailure;
 use Patchlevel\Hydrator\Normalizer\HydratorAwareNormalizer;
 use Patchlevel\Hydrator\StackHydrator;
 use Patchlevel\Hydrator\StackHydratorBuilder;
+use Patchlevel\Hydrator\Tests\Unit\Fixture\Circle;
 use Patchlevel\Hydrator\Tests\Unit\Fixture\Circle1Dto;
 use Patchlevel\Hydrator\Tests\Unit\Fixture\Circle2Dto;
 use Patchlevel\Hydrator\Tests\Unit\Fixture\Circle3Dto;
+use Patchlevel\Hydrator\Tests\Unit\Fixture\CodeBlock;
+use Patchlevel\Hydrator\Tests\Unit\Fixture\ContentBlock;
+use Patchlevel\Hydrator\Tests\Unit\Fixture\ContextAwareDto;
 use Patchlevel\Hydrator\Tests\Unit\Fixture\DefaultDto;
+use Patchlevel\Hydrator\Tests\Unit\Fixture\DummyMiddleware;
 use Patchlevel\Hydrator\Tests\Unit\Fixture\Email;
 use Patchlevel\Hydrator\Tests\Unit\Fixture\ExplicitArrayShapeNormalizerDto;
+use Patchlevel\Hydrator\Tests\Unit\Fixture\ExplicitObjectNormalizerDto;
 use Patchlevel\Hydrator\Tests\Unit\Fixture\InferNormalizerDto;
 use Patchlevel\Hydrator\Tests\Unit\Fixture\InferNormalizerWithArrayShapeDto;
 use Patchlevel\Hydrator\Tests\Unit\Fixture\InferNormalizerWithIterablesDto;
@@ -34,6 +44,7 @@ use Patchlevel\Hydrator\Tests\Unit\Fixture\InferNormalizerWithNullableDto;
 use Patchlevel\Hydrator\Tests\Unit\Fixture\InferNormalizerWithNullableItemsDto;
 use Patchlevel\Hydrator\Tests\Unit\Fixture\LazyProfileCreated;
 use Patchlevel\Hydrator\Tests\Unit\Fixture\NormalizerInBaseClassDefinedDto;
+use Patchlevel\Hydrator\Tests\Unit\Fixture\ObjectMapDto;
 use Patchlevel\Hydrator\Tests\Unit\Fixture\ParentDto;
 use Patchlevel\Hydrator\Tests\Unit\Fixture\ProfileCreated;
 use Patchlevel\Hydrator\Tests\Unit\Fixture\ProfileCreatedWithInlineNormalizer;
@@ -41,8 +52,11 @@ use Patchlevel\Hydrator\Tests\Unit\Fixture\ProfileCreatedWithNormalizer;
 use Patchlevel\Hydrator\Tests\Unit\Fixture\ProfileCreatedWrapper;
 use Patchlevel\Hydrator\Tests\Unit\Fixture\ProfileId;
 use Patchlevel\Hydrator\Tests\Unit\Fixture\Skill;
+use Patchlevel\Hydrator\Tests\Unit\Fixture\Square;
 use Patchlevel\Hydrator\Tests\Unit\Fixture\Status;
+use Patchlevel\Hydrator\Tests\Unit\Fixture\StatusWithInterfaceNormalizer;
 use Patchlevel\Hydrator\Tests\Unit\Fixture\StatusWithNormalizer;
+use Patchlevel\Hydrator\Tests\Unit\Fixture\SubId;
 use Patchlevel\Hydrator\Tests\Unit\Fixture\ValueObject;
 use Patchlevel\Hydrator\Tests\Unit\Fixture\WrongNormalizer;
 use Patchlevel\Hydrator\TypeMismatch;
@@ -115,6 +129,15 @@ final class StackHydratorTest extends TestCase
         );
     }
 
+    public function testExtractPassesContextToNormalizer(): void
+    {
+        $dto = new ContextAwareDto('value');
+
+        $data = $this->hydrator->extract($dto, ['prefix' => 'ctx-']);
+
+        self::assertSame(['value' => 'ctx-value'], $data);
+    }
+
     public function testExtractCircularReference(): void
     {
         $this->expectException(CircularReference::class);
@@ -128,7 +151,18 @@ final class StackHydratorTest extends TestCase
         $dto2->to = $dto3;
         $dto3->to = $dto1;
 
-        $this->hydrator->extract($dto1);
+        // Prevent infinite recursion
+        $dummy = new DummyMiddleware();
+
+        $middleware = $this->createMock(Middleware::class);
+        $middleware
+            ->expects($this->exactly(4))
+            ->method('extract')
+            ->willReturnCallback($dummy->extract(...));
+
+        $hydrator = new StackHydrator(middlewares: [$middleware, new TransformMiddleware()]);
+
+        $hydrator->extract($dto1);
     }
 
     public function testExtractWithInferNormalizer(): void
@@ -206,6 +240,20 @@ final class StackHydratorTest extends TestCase
         );
     }
 
+    public function testExtractWithClassNormalizer(): void
+    {
+        $data = $this->hydrator->extract(
+            ProfileId::fromString('id'),
+        );
+
+        self::assertEquals('id', $data);
+    }
+
+    public function testExtractBackedEnum(): void
+    {
+        self::assertSame('draft', $this->hydrator->extract(Status::Draft));
+    }
+
     public function testHydrate(): void
     {
         $expected = new ProfileCreated(
@@ -221,6 +269,17 @@ final class StackHydratorTest extends TestCase
         self::assertEquals($expected, $event);
     }
 
+    public function testHydratePassesContextToNormalizer(): void
+    {
+        $event = $this->hydrator->hydrate(
+            ContextAwareDto::class,
+            ['value' => 'value'],
+            ['suffix' => '-ctx'],
+        );
+
+        self::assertSame('value-ctx', $event->value);
+    }
+
     public function testHydrateUnknownClass(): void
     {
         $this->expectException(ClassNotSupported::class);
@@ -229,6 +288,17 @@ final class StackHydratorTest extends TestCase
         $this->hydrator->hydrate(
             'Unknown',
             ['profileId' => '1', 'email' => 'info@patchlevel.de'],
+        );
+    }
+
+    public function testHydrateWithArrayDataRequired(): void
+    {
+        $this->expectException(ArrayDataRequired::class);
+        $this->expectExceptionMessage('The data for the class "Patchlevel\Hydrator\Tests\Unit\Fixture\ProfileCreated" must be an array. If you want to use another data type, you need to add a normalizer to the class.');
+
+        $this->hydrator->hydrate(
+            ProfileCreated::class,
+            'foo',
         );
     }
 
@@ -571,6 +641,136 @@ final class StackHydratorTest extends TestCase
         );
     }
 
+    public function testHydrateWithClassNormalizer(): void
+    {
+        $object = $this->hydrator->hydrate(
+            ProfileId::class,
+            'id',
+        );
+
+        self::assertEquals(ProfileId::fromString('id'), $object);
+    }
+
+    public function testHydrateBackedEnum(): void
+    {
+        self::assertSame(Status::Draft, $this->hydrator->hydrate(Status::class, 'draft'));
+    }
+
+    public function testBackedEnumWithEnumNormalizerOnTheEnum(): void
+    {
+        self::assertSame('draft', $this->hydrator->extract(StatusWithNormalizer::Draft));
+        self::assertSame(StatusWithNormalizer::Draft, $this->hydrator->hydrate(StatusWithNormalizer::class, 'draft'));
+    }
+
+    public function testBackedEnumWithEnumNormalizerFromAnInterface(): void
+    {
+        self::assertSame('draft', $this->hydrator->extract(StatusWithInterfaceNormalizer::Draft));
+        self::assertSame(
+            StatusWithInterfaceNormalizer::Draft,
+            $this->hydrator->hydrate(StatusWithInterfaceNormalizer::class, 'draft'),
+        );
+    }
+
+    public function testRoundTripWithClassNormalizerFromAbstractParent(): void
+    {
+        $data = $this->hydrator->extract(SubId::fromString('1'));
+
+        self::assertSame('1', $data);
+        self::assertEquals(SubId::fromString('1'), $this->hydrator->hydrate(SubId::class, $data));
+    }
+
+    public function testExtractWithObjectMapOnInterfaceAndAbstractClass(): void
+    {
+        $object = new ObjectMapDto(
+            new ContentBlock('foo'),
+            new ContentBlock('bar'),
+            [new ContentBlock('baz'), new CodeBlock('echo 1;')],
+            new Circle(5),
+        );
+
+        self::assertSame(
+            [
+                'block' => ['text' => 'foo', '_type' => 'content'],
+                'contentBlock' => ['text' => 'bar', '_type' => 'content'],
+                'blocks' => [
+                    ['text' => 'baz', '_type' => 'content'],
+                    ['code' => 'echo 1;', '_type' => 'code'],
+                ],
+                'shape' => ['radius' => 5, '_type' => 'circle'],
+            ],
+            $this->hydrator->extract($object),
+        );
+    }
+
+    public function testHydrateWithObjectMapOnInterfaceAndAbstractClass(): void
+    {
+        $object = $this->hydrator->hydrate(
+            ObjectMapDto::class,
+            [
+                'block' => ['_type' => 'code', 'code' => 'echo 1;'],
+                'contentBlock' => ['_type' => 'content', 'text' => 'bar'],
+                'blocks' => [
+                    ['_type' => 'content', 'text' => 'baz'],
+                    ['_type' => 'code', 'code' => 'echo 2;'],
+                ],
+                'shape' => ['_type' => 'square', 'size' => 3],
+            ],
+        );
+
+        self::assertEquals(
+            new ObjectMapDto(
+                new CodeBlock('echo 1;'),
+                new ContentBlock('bar'),
+                [new ContentBlock('baz'), new CodeBlock('echo 2;')],
+                new Square(3),
+            ),
+            $object,
+        );
+    }
+
+    public function testExtractClassOfObjectMap(): void
+    {
+        self::assertSame(['text' => 'foo'], $this->hydrator->extract(new ContentBlock('foo')));
+        self::assertSame(['radius' => 5], $this->hydrator->extract(new Circle(5)));
+    }
+
+    public function testHydrateClassOfObjectMap(): void
+    {
+        self::assertEquals(
+            new ContentBlock('foo'),
+            $this->hydrator->hydrate(ContentBlock::class, ['text' => 'foo']),
+        );
+
+        self::assertEquals(
+            new Circle(5),
+            $this->hydrator->hydrate(Circle::class, ['radius' => 5]),
+        );
+    }
+
+    public function testRoundTripWithExplicitObjectNormalizerAndClassNormalizer(): void
+    {
+        $object = new ExplicitObjectNormalizerDto(ProfileId::fromString('1'));
+
+        $data = $this->hydrator->extract($object);
+
+        self::assertEquals(['profileId' => '1'], $data);
+        self::assertEquals($object, $this->hydrator->hydrate(ExplicitObjectNormalizerDto::class, $data));
+    }
+
+    public function testHydrateWithExplicitObjectNormalizerAndNonArrayData(): void
+    {
+        try {
+            $this->hydrator->hydrate(
+                ProfileCreatedWrapper::class,
+                ['event' => 'foo'],
+            );
+
+            self::fail('DenormalizationFailure was not thrown');
+        } catch (DenormalizationFailure $e) {
+            self::assertInstanceOf(ArrayDataRequired::class, $e->getPrevious());
+        }
+    }
+
     #[RequiresPhp('>=8.4')]
     public function testLazyHydrate(): void
     {
@@ -641,5 +841,138 @@ final class StackHydratorTest extends TestCase
 
         $reflection = new ReflectionProperty($normalizer, 'hydrator');
         self::assertSame($this->hydrator, $reflection->getValue($normalizer));
+    }
+
+    public function testSkippableMiddlewareIsSkipped(): void
+    {
+        $middleware = $this->createMock(SkippableMiddleware::class);
+        $middleware
+            ->expects($this->once())
+            ->method('skip')
+            ->willReturn(Skip::Both);
+        $middleware
+            ->expects($this->never())
+            ->method('extract');
+
+        $hydrator = (new StackHydratorBuilder())
+            ->useExtension(new CoreExtension())
+            ->addMiddleware($middleware)
+            ->build();
+
+        $event = new ProfileCreated(
+            ProfileId::fromString('1'),
+            Email::fromString('info@patchlevel.de'),
+        );
+
+        self::assertEquals(
+            ['profileId' => '1', 'email' => 'info@patchlevel.de'],
+            $hydrator->extract($event),
+        );
+
+        // the decision is cached per class, so skip is not called again
+        $hydrator->extract($event);
+    }
+
+    public function testSkippableMiddlewareIsExecuted(): void
+    {
+        $expect = ['profileId' => '1', 'email' => 'info@patchlevel.de'];
+
+        $middleware = $this->createMock(SkippableMiddleware::class);
+        $middleware
+            ->expects($this->once())
+            ->method('skip')
+            ->willReturn(Skip::None);
+        $middleware
+            ->expects($this->once())
+            ->method('extract')
+            ->willReturn($expect);
+
+        $hydrator = (new StackHydratorBuilder())
+            ->useExtension(new CoreExtension())
+            ->addMiddleware($middleware)
+            ->build();
+
+        $event = new ProfileCreated(
+            ProfileId::fromString('1'),
+            Email::fromString('info@patchlevel.de'),
+        );
+
+        self::assertEquals($expect, $hydrator->extract($event));
+    }
+
+    public function testSkippableMiddlewareIsOnlySkippedWhileHydrating(): void
+    {
+        $data = ['profileId' => '1', 'email' => 'info@patchlevel.de'];
+
+        $middleware = $this->createMock(SkippableMiddleware::class);
+        $middleware
+            ->method('skip')
+            ->willReturn(Skip::Hydrate);
+        $middleware
+            ->expects($this->never())
+            ->method('hydrate');
+        $middleware
+            ->expects($this->once())
+            ->method('extract')
+            ->willReturn($data);
+
+        $hydrator = (new StackHydratorBuilder())
+            ->useExtension(new CoreExtension())
+            ->addMiddleware($middleware)
+            ->build();
+
+        $event = $hydrator->hydrate(ProfileCreated::class, $data);
+
+        self::assertEquals($data, $hydrator->extract($event));
+    }
+
+    public function testSkippableMiddlewareIsOnlySkippedWhileExtracting(): void
+    {
+        $data = ['profileId' => '1', 'email' => 'info@patchlevel.de'];
+
+        $event = new ProfileCreated(
+            ProfileId::fromString('1'),
+            Email::fromString('info@patchlevel.de'),
+        );
+
+        $middleware = $this->createMock(SkippableMiddleware::class);
+        $middleware
+            ->method('skip')
+            ->willReturn(Skip::Extract);
+        $middleware
+            ->expects($this->once())
+            ->method('hydrate')
+            ->willReturn($event);
+        $middleware
+            ->expects($this->never())
+            ->method('extract');
+
+        $hydrator = (new StackHydratorBuilder())
+            ->useExtension(new CoreExtension())
+            ->addMiddleware($middleware)
+            ->build();
+
+        self::assertSame($event, $hydrator->hydrate(ProfileCreated::class, $data));
+        self::assertEquals($data, $hydrator->extract($event));
+    }
+
+    public function testAllMiddlewaresSkipped(): void
+    {
+        $middleware = $this->createMock(SkippableMiddleware::class);
+        $middleware
+            ->method('skip')
+            ->willReturn(Skip::Both);
+
+        $hydrator = new StackHydrator(
+            new AttributeMetadataFactory(),
+            [$middleware],
+        );
+
+        $this->expectException(AllMiddlewaresSkipped::class);
+        $this->expectExceptionMessage(
+            'All middlewares were skipped for the class "' . ProfileCreated::class . '", at least one middleware must run.',
+        );
+
+        $hydrator->hydrate(ProfileCreated::class, ['profileId' => '1', 'email' => 'info@patchlevel.de']);
     }
 }
