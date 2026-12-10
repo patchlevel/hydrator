@@ -41,7 +41,7 @@ final class ObjectNormalizerTest extends TestCase
 
     public function testNormalizeWithNull(): void
     {
-        $hydrator = $this->createMock(Hydrator::class);
+        $hydrator = $this->createStub(Hydrator::class);
 
         $normalizer = new ObjectNormalizer(ProfileCreated::class);
         $normalizer->setHydrator($hydrator);
@@ -51,7 +51,7 @@ final class ObjectNormalizerTest extends TestCase
 
     public function testDenormalizeWithNull(): void
     {
-        $hydrator = $this->createMock(Hydrator::class);
+        $hydrator = $this->createStub(Hydrator::class);
 
         $normalizer = new ObjectNormalizer(ProfileCreated::class);
         $normalizer->setHydrator($hydrator);
@@ -65,7 +65,7 @@ final class ObjectNormalizerTest extends TestCase
         $this->expectExceptionCode(0);
         $this->expectExceptionMessage('type "Patchlevel\Hydrator\Tests\Unit\Fixture\ProfileCreated|null" was expected but "string" was passed.');
 
-        $hydrator = $this->createMock(Hydrator::class);
+        $hydrator = $this->createStub(Hydrator::class);
 
         $normalizer = new ObjectNormalizer(ProfileCreated::class);
         $normalizer->setHydrator($hydrator);
@@ -187,7 +187,7 @@ final class ObjectNormalizerTest extends TestCase
 
     public function testAutoDetect(): void
     {
-        $hydrator = $this->createMock(Hydrator::class);
+        $hydrator = $this->createStub(Hydrator::class);
 
         $normalizer = new ObjectNormalizer();
         $normalizer->setHydrator($hydrator);
@@ -198,7 +198,7 @@ final class ObjectNormalizerTest extends TestCase
 
     public function testAutoDetectOverrideNotPossible(): void
     {
-        $hydrator = $this->createMock(Hydrator::class);
+        $hydrator = $this->createStub(Hydrator::class);
 
         $normalizer = new ObjectNormalizer(AutoTypeDto::class);
         $normalizer->setHydrator($hydrator);
@@ -211,7 +211,7 @@ final class ObjectNormalizerTest extends TestCase
     {
         $this->expectException(InvalidType::class);
 
-        $hydrator = $this->createMock(Hydrator::class);
+        $hydrator = $this->createStub(Hydrator::class);
 
         $normalizer = new ObjectNormalizer();
         $normalizer->setHydrator($hydrator);
@@ -223,7 +223,7 @@ final class ObjectNormalizerTest extends TestCase
     {
         $this->expectException(InvalidType::class);
 
-        $hydrator = $this->createMock(Hydrator::class);
+        $hydrator = $this->createStub(Hydrator::class);
 
         $normalizer = new ObjectNormalizer();
         $normalizer->setHydrator($hydrator);
@@ -234,7 +234,7 @@ final class ObjectNormalizerTest extends TestCase
 
     public function testGeneric(): void
     {
-        $hydrator = $this->createMock(Hydrator::class);
+        $hydrator = $this->createStub(Hydrator::class);
 
         $normalizer = new ObjectNormalizer();
         $normalizer->setHydrator($hydrator);
@@ -245,7 +245,7 @@ final class ObjectNormalizerTest extends TestCase
 
     public function testTemplate(): void
     {
-        $hydrator = $this->createMock(Hydrator::class);
+        $hydrator = $this->createStub(Hydrator::class);
 
         $normalizer = new ObjectNormalizer();
         $normalizer->setHydrator($hydrator);
@@ -256,7 +256,7 @@ final class ObjectNormalizerTest extends TestCase
 
     public function testSerialize(): void
     {
-        $hydrator = $this->createMock(Hydrator::class);
+        $hydrator = $this->createStub(Hydrator::class);
 
         $normalizer = new ObjectNormalizer(ProfileCreated::class);
         $normalizer->setHydrator($hydrator);

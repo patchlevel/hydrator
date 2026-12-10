@@ -958,7 +958,7 @@ final class StackHydratorTest extends TestCase
 
     public function testAllMiddlewaresSkipped(): void
     {
-        $middleware = $this->createMock(SkippableMiddleware::class);
+        $middleware = $this->createStub(SkippableMiddleware::class);
         $middleware
             ->method('skip')
             ->willReturn(Skip::Both);

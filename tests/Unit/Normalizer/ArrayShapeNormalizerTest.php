@@ -21,7 +21,7 @@ final class ArrayShapeNormalizerTest extends TestCase
 {
     public function testNormalizeWithNull(): void
     {
-        $innerNormalizer = $this->createMock(Normalizer::class);
+        $innerNormalizer = $this->createStub(Normalizer::class);
 
         $normalizer = new ArrayShapeNormalizer(['foo' => $innerNormalizer]);
         $this->assertEquals(null, $normalizer->normalize(null, []));
@@ -29,7 +29,7 @@ final class ArrayShapeNormalizerTest extends TestCase
 
     public function testDenormalizeWithNull(): void
     {
-        $innerNormalizer = $this->createMock(Normalizer::class);
+        $innerNormalizer = $this->createStub(Normalizer::class);
 
         $normalizer = new ArrayShapeNormalizer(['foo' => $innerNormalizer]);
         $this->assertEquals(null, $normalizer->denormalize(null, []));
@@ -40,7 +40,7 @@ final class ArrayShapeNormalizerTest extends TestCase
         $this->expectException(InvalidArgument::class);
         $this->expectExceptionCode(0);
 
-        $innerNormalizer = $this->createMock(Normalizer::class);
+        $innerNormalizer = $this->createStub(Normalizer::class);
 
         $normalizer = new ArrayShapeNormalizer(['foo' => $innerNormalizer]);
         $normalizer->normalize('foo', []);
@@ -51,7 +51,7 @@ final class ArrayShapeNormalizerTest extends TestCase
         $this->expectException(InvalidArgument::class);
         $this->expectExceptionCode(0);
 
-        $innerNormalizer = $this->createMock(Normalizer::class);
+        $innerNormalizer = $this->createStub(Normalizer::class);
 
         $normalizer = new ArrayShapeNormalizer(['foo' => $innerNormalizer]);
         $normalizer->denormalize('foo', []);
@@ -227,7 +227,7 @@ final class ArrayShapeNormalizerTest extends TestCase
 
     public function testPassHydrator(): void
     {
-        $hydrator = $this->createMock(Hydrator::class);
+        $hydrator = $this->createStub(Hydrator::class);
         $normalizer = $this->createMockForIntersectionOfInterfaces([Normalizer::class, HydratorAwareNormalizer::class]);
         $normalizer->expects($this->once())->method('setHydrator')->with($hydrator);
 
@@ -260,7 +260,7 @@ final class ArrayShapeNormalizerTest extends TestCase
 
     public function testInnerNormalizers(): void
     {
-        $innerNormalizer = $this->createMock(Normalizer::class);
+        $innerNormalizer = $this->createStub(Normalizer::class);
         $normalizer = new ArrayShapeNormalizer(['foo' => $innerNormalizer]);
 
         self::assertSame(['foo' => $innerNormalizer], $normalizer->innerNormalizers());

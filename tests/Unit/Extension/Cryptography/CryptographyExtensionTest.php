@@ -18,7 +18,7 @@ final class CryptographyExtensionTest extends TestCase
     public function testConfigure(): void
     {
         $builder = new StackHydratorBuilder();
-        $cryptographer = $this->createMock(Cryptographer::class);
+        $cryptographer = $this->createStub(Cryptographer::class);
 
         $extension = new CryptographyExtension($cryptographer);
         $extension->configure($builder);
