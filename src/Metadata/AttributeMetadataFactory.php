@@ -56,8 +56,8 @@ final class AttributeMetadataFactory implements MetadataFactory
     {
         try {
             $reflectionClass = new ReflectionClass($class);
-        } catch (ReflectionException) {
-            throw new ClassNotFound($class);
+        } catch (ReflectionException $e) {
+            throw new ClassNotFound($class, $e);
         }
 
         return $this->getClassMetadata($reflectionClass);

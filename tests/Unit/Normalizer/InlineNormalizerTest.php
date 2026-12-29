@@ -7,6 +7,8 @@ namespace Patchlevel\Hydrator\Tests\Unit\Normalizer;
 use Patchlevel\Hydrator\Normalizer\InlineNormalizer;
 use Patchlevel\Hydrator\Normalizer\InvalidType;
 use PHPUnit\Framework\TestCase;
+use Throwable;
+use TypeError;
 
 final class InlineNormalizerTest extends TestCase
 {
@@ -74,25 +76,33 @@ final class InlineNormalizerTest extends TestCase
 
     public function testNormalizeInvalidType(): void
     {
-        $this->expectException(InvalidType::class);
-
         $normalizer = new InlineNormalizer(
             static fn (string $value) => $value,
             static fn (mixed $value) => $value,
         );
 
-        $normalizer->normalize(123, []);
+        try {
+            $normalizer->normalize(123, []);
+            self::fail('Expected InvalidType to be thrown');
+        } catch (Throwable $e) {
+            self::assertInstanceOf(InvalidType::class, $e);
+            self::assertInstanceOf(TypeError::class, $e->getPrevious());
+        }
     }
 
     public function testDenormalizeInvalidType(): void
     {
-        $this->expectException(InvalidType::class);
-
         $normalizer = new InlineNormalizer(
             static fn (mixed $value) => $value,
             static fn (string $value) => $value,
         );
 
-        $normalizer->denormalize(123, []);
+        try {
+            $normalizer->denormalize(123, []);
+            self::fail('Expected InvalidType to be thrown');
+        } catch (Throwable $e) {
+            self::assertInstanceOf(InvalidType::class, $e);
+            self::assertInstanceOf(TypeError::class, $e->getPrevious());
+        }
     }
 }
