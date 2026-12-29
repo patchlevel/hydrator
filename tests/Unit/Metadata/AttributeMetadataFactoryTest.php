@@ -42,6 +42,7 @@ use ReflectionException;
 use Symfony\Component\TypeInfo\Type;
 
 #[CoversClass(AttributeMetadataFactory::class)]
+#[CoversClass(ClassNotFound::class)]
 final class AttributeMetadataFactoryTest extends TestCase
 {
     public function testEmptyObject(): void
