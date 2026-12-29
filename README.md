@@ -793,6 +793,52 @@ To remove personal data, you need only remove the key from the store.
 $cipherKeyStore->remove('foo-id');
 ```
 
+#### Migrate to the cryptography extension
+
+The `PersonalDataPayloadCryptographer` is removed in version 2.0 and its data cannot be read there anymore.
+Encrypt your data with the `CryptographyExtension` while you are still on 1.x.
+The extension accepts the old cryptographer as a fallback, so it reads both formats and always writes the new one.
+
+```php
+use Patchlevel\Hydrator\CoreExtension;
+use Patchlevel\Hydrator\Cryptography\PersonalDataPayloadCryptographer;
+use Patchlevel\Hydrator\Extension\Cryptography\BaseCryptographer;
+use Patchlevel\Hydrator\Extension\Cryptography\CryptographyExtension;
+use Patchlevel\Hydrator\Extension\Cryptography\Store\CipherKeyStore;
+use Patchlevel\Hydrator\StackHydratorBuilder;
+
+/**
+ * @var CipherKeyStore $cipherKeyStore the new key store
+ * @var PersonalDataPayloadCryptographer $legacyCryptographer configured as before
+ */
+$hydrator = (new StackHydratorBuilder())
+    ->useExtension(new CoreExtension())
+    ->useExtension(new CryptographyExtension(
+        BaseCryptographer::createWithOpenssl($cipherKeyStore),
+        $legacyCryptographer,
+        legacyMetadataMapping: true, // use #[DataSubjectId] and #[PersonalData] for the new cryptographer too
+    ))
+    ->build();
+```
+
+1. Use this hydrator everywhere.
+2. Hydrate and extract all stored data once, so that it is saved in the new format.
+3. Replace the attributes with `DataSubjectId` and `SensitiveData`
+   from the `Patchlevel\Hydrator\Extension\Cryptography\Attribute` namespace.
+4. Remove the old cryptographer, `legacyMetadataMapping` and the old keys.
+
+> [!WARNING]
+> Keep the order. The old cryptographer only knows the `PersonalData` attribute,
+> without it the old data is not decrypted anymore.
+
+> [!WARNING]
+> Until the migration is finished, a subject has keys in both key stores.
+> To remove personal data, call `remove($subjectId)` on the old one and `removeWithSubjectId($subjectId)` on the new one.
+
+> [!NOTE]
+> If the key of a subject was already removed, the fallback value is saved in the new format.
+> You cannot change it with the `fallback` parameter afterwards.
+
 
 ## Contributing
 

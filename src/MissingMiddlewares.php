@@ -6,7 +6,6 @@ namespace Patchlevel\Hydrator;
 
 use RuntimeException;
 
-/** @experimental */
 final class MissingMiddlewares extends RuntimeException implements HydratorException
 {
     public function __construct()

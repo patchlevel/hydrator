@@ -17,7 +17,6 @@ use Patchlevel\Hydrator\Extension\Cryptography\Store\CipherKeyStore;
 use function is_array;
 
 /**
- * @experimental
  * @phpstan-type EncryptedDataArray array{
  *   v: 1,
  *   a: non-empty-string,
