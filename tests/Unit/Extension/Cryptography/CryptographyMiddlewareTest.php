@@ -34,7 +34,7 @@ final class CryptographyMiddlewareTest extends TestCase
         $this->expectException(UnsupportedSubjectId::class);
 
         $middleware = new CryptographyMiddleware(
-            $this->createMock(Cryptographer::class),
+            $this->createStub(Cryptographer::class),
         );
 
         $middleware->hydrate(
@@ -50,7 +50,7 @@ final class CryptographyMiddlewareTest extends TestCase
         $this->expectException(MissingSubjectIdForField::class);
 
         $middleware = new CryptographyMiddleware(
-            $this->createMock(Cryptographer::class),
+            $this->createStub(Cryptographer::class),
         );
 
         $middleware->hydrate(
@@ -64,7 +64,7 @@ final class CryptographyMiddlewareTest extends TestCase
     public function testSkipEncrypt(): void
     {
         $middleware = new CryptographyMiddleware(
-            $this->createMock(Cryptographer::class),
+            $this->createStub(Cryptographer::class),
         );
 
         $object = new ProfileCreated(
@@ -109,7 +109,7 @@ final class CryptographyMiddlewareTest extends TestCase
             ->with($object, [SubjectIds::class => new SubjectIds(['default' => 'foo'])])
             ->willReturn(['id' => 'foo', 'email' => 'info@patchlevel.de']);
 
-        $cryptographer = $this->createMock(Cryptographer::class);
+        $cryptographer = $this->createStub(Cryptographer::class);
         $cryptographer->method('encrypt')->willReturn('encrypted');
 
         $middleware = new CryptographyMiddleware($cryptographer);
@@ -159,7 +159,7 @@ final class CryptographyMiddlewareTest extends TestCase
 
     public function testDecryptWithCipherKeyNotExists(): void
     {
-        $cryptographer = $this->createMock(Cryptographer::class);
+        $cryptographer = $this->createStub(Cryptographer::class);
         $cryptographer->method('supports')->willReturn(true);
         $cryptographer->method('decrypt')->willThrowException(CipherKeyNotExists::forSubjectId('foo'));
 
@@ -202,7 +202,7 @@ final class CryptographyMiddlewareTest extends TestCase
 
     public function testDecryptAliasedFieldWithFallback(): void
     {
-        $cryptographer = $this->createMock(Cryptographer::class);
+        $cryptographer = $this->createStub(Cryptographer::class);
         $cryptographer->method('supports')->willReturn(true);
         $cryptographer->method('decrypt')->willThrowException(CipherKeyNotExists::forSubjectId('foo'));
 
@@ -244,7 +244,7 @@ final class CryptographyMiddlewareTest extends TestCase
 
     public function testDecryptWithDecryptionFailed(): void
     {
-        $cryptographer = $this->createMock(Cryptographer::class);
+        $cryptographer = $this->createStub(Cryptographer::class);
         $cryptographer->method('supports')->willReturn(true);
         $cryptographer->method('decrypt')->willThrowException(DecryptionFailed::forMethod('aes-256-gcm'));
 
@@ -264,7 +264,7 @@ final class CryptographyMiddlewareTest extends TestCase
 
     public function testDecryptWithFallbackCallback(): void
     {
-        $cryptographer = $this->createMock(Cryptographer::class);
+        $cryptographer = $this->createStub(Cryptographer::class);
         $cryptographer->method('supports')->willReturn(true);
         $cryptographer->method('decrypt')->willThrowException(DecryptionFailed::forMethod('aes-256-gcm'));
 
@@ -284,7 +284,7 @@ final class CryptographyMiddlewareTest extends TestCase
 
     public function testDecrypt(): void
     {
-        $cryptographer = $this->createMock(Cryptographer::class);
+        $cryptographer = $this->createStub(Cryptographer::class);
         $cryptographer->method('supports')->willReturn(true);
         $cryptographer->method('decrypt')->willReturn('info@patchlevel.de');
 
@@ -305,7 +305,7 @@ final class CryptographyMiddlewareTest extends TestCase
     public function testSkipClassWithoutSensitiveData(): void
     {
         $middleware = new CryptographyMiddleware(
-            $this->createMock(Cryptographer::class),
+            $this->createStub(Cryptographer::class),
         );
 
         self::assertSame(Skip::Both, $middleware->skip($this->metadata(ProfileCreated::class)));
@@ -314,7 +314,7 @@ final class CryptographyMiddlewareTest extends TestCase
     public function testDoNotSkipClassWithSensitiveData(): void
     {
         $middleware = new CryptographyMiddleware(
-            $this->createMock(Cryptographer::class),
+            $this->createStub(Cryptographer::class),
         );
 
         self::assertSame(

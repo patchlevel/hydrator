@@ -150,7 +150,7 @@ final class Psr16CacheStoreDecoratorTest extends TestCase
         $cache->method('get')->willReturn(null);
         $cache->expects(self::exactly(2))->method('set')->with(self::anything(), self::anything(), 42);
 
-        $innerStore = $this->createMock(CipherKeyStore::class);
+        $innerStore = $this->createStub(CipherKeyStore::class);
         $innerStore->method('get')->willReturn($this->createKey('key-1', 'subject-1'));
 
         $store = new Psr16CacheStoreDecorator($innerStore, $cache, 42);

@@ -21,7 +21,7 @@ use function substr;
  */
 final class MapperFiles
 {
-    public const NAMESPACE = 'Patchlevel\\Hydrator\\Generated';
+    public const GENERATED_NAMESPACE = 'Patchlevel\\Hydrator\\Generated';
 
     /** Part of the name, bump it whenever the generated code changes. */
     public const VERSION = 11;
@@ -49,7 +49,7 @@ final class MapperFiles
 
     public function fqcn(string $className): string
     {
-        return self::NAMESPACE . '\\' . $className;
+        return self::GENERATED_NAMESPACE . '\\' . $className;
     }
 
     public function path(string $className): string

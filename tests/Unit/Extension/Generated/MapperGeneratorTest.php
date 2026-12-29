@@ -88,7 +88,7 @@ final class MapperGeneratorTest extends TestCase
      * The snapshots make every change of the generated code visible in the diff of a pull request.
      * Run "make snapshot" after an intended change of the generator.
      */
-    #[RequiresPhp('>=8.5')]
+    #[RequiresPhp('>= 8.5.0')]
     public function testGeneratedCodeMatchesSnapshot(): void
     {
         $metadataFactory = new AttributeMetadataFactory();

@@ -30,8 +30,8 @@ final class StackHydratorBuilderTest extends TestCase
 {
     public function testAddMiddlewareWithPriority(): void
     {
-        $middleware1 = $this->createMock(Middleware::class);
-        $middleware2 = $this->createMock(Middleware::class);
+        $middleware1 = $this->createStub(Middleware::class);
+        $middleware2 = $this->createStub(Middleware::class);
 
         $builder = new StackHydratorBuilder();
         $builder->addMiddleware($middleware1, 10);
@@ -48,14 +48,14 @@ final class StackHydratorBuilderTest extends TestCase
 
     public function testAddMetadataEnricherWithPriority(): void
     {
-        $enricher1 = $this->createMock(MetadataEnricher::class);
-        $enricher2 = $this->createMock(MetadataEnricher::class);
+        $enricher1 = $this->createStub(MetadataEnricher::class);
+        $enricher2 = $this->createStub(MetadataEnricher::class);
 
         $builder = new StackHydratorBuilder();
         $builder->addMetadataEnricher($enricher1, 10);
         $builder->addMetadataEnricher($enricher2, 20);
 
-        $builder->addMiddleware($this->createMock(Middleware::class));
+        $builder->addMiddleware($this->createStub(Middleware::class));
 
         $hydrator = $builder->build();
 
@@ -73,14 +73,14 @@ final class StackHydratorBuilderTest extends TestCase
 
     public function testAddGuesserWithPriority(): void
     {
-        $guesser1 = $this->createMock(Guesser::class);
-        $guesser2 = $this->createMock(Guesser::class);
+        $guesser1 = $this->createStub(Guesser::class);
+        $guesser2 = $this->createStub(Guesser::class);
 
         $builder = new StackHydratorBuilder();
         $builder->addGuesser($guesser1, 10);
         $builder->addGuesser($guesser2, 20);
 
-        $builder->addMiddleware($this->createMock(Middleware::class));
+        $builder->addMiddleware($this->createStub(Middleware::class));
 
         $hydrator = $builder->build();
 
@@ -111,7 +111,7 @@ final class StackHydratorBuilderTest extends TestCase
         $builder = new StackHydratorBuilder();
         $builder->enableDefaultLazy();
 
-        $builder->addMiddleware($this->createMock(Middleware::class));
+        $builder->addMiddleware($this->createStub(Middleware::class));
 
         $hydrator = $builder->build();
 
@@ -134,11 +134,11 @@ final class StackHydratorBuilderTest extends TestCase
 
     public function testCachePsr6(): void
     {
-        $cache = $this->createMock(CacheItemPoolInterface::class);
+        $cache = $this->createStub(CacheItemPoolInterface::class);
 
         $builder = new StackHydratorBuilder();
         $builder->setCache($cache);
-        $builder->addMiddleware($this->createMock(Middleware::class));
+        $builder->addMiddleware($this->createStub(Middleware::class));
 
         $hydrator = $builder->build();
 
@@ -150,11 +150,11 @@ final class StackHydratorBuilderTest extends TestCase
 
     public function testCachePsr16(): void
     {
-        $cache = $this->createMock(CacheInterface::class);
+        $cache = $this->createStub(CacheInterface::class);
 
         $builder = new StackHydratorBuilder();
         $builder->setCache($cache);
-        $builder->addMiddleware($this->createMock(Middleware::class));
+        $builder->addMiddleware($this->createStub(Middleware::class));
 
         $hydrator = $builder->build();
 
@@ -166,8 +166,8 @@ final class StackHydratorBuilderTest extends TestCase
 
     public function testAddMapperFactoryWithPriority(): void
     {
-        $factory1 = $this->createMock(MapperFactory::class);
-        $factory2 = $this->createMock(MapperFactory::class);
+        $factory1 = $this->createStub(MapperFactory::class);
+        $factory2 = $this->createStub(MapperFactory::class);
 
         $builder = new StackHydratorBuilder();
         $builder->addMapperFactory($factory1, 10);
@@ -203,9 +203,9 @@ final class StackHydratorBuilderTest extends TestCase
 
     public function testMapperFactoryDefaultPriority(): void
     {
-        $low = $this->createMock(MapperFactory::class);
-        $default = $this->createMock(MapperFactory::class);
-        $high = $this->createMock(MapperFactory::class);
+        $low = $this->createStub(MapperFactory::class);
+        $default = $this->createStub(MapperFactory::class);
+        $high = $this->createStub(MapperFactory::class);
 
         $builder = new StackHydratorBuilder();
         $builder->addMapperFactory($low, -1);

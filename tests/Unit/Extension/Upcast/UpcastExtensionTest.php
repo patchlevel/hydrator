@@ -64,7 +64,7 @@ final class UpcastExtensionTest extends TestCase
             beforeEncoding: [$beforeEncodingUpcaster],
             beforeMapping: [$beforeMappingUpcaster],
         ));
-        $builder->useExtension(new CryptographyExtension($this->createMock(Cryptographer::class)));
+        $builder->useExtension(new CryptographyExtension($this->createStub(Cryptographer::class)));
 
         $middlewares = $builder->middlewares();
 
