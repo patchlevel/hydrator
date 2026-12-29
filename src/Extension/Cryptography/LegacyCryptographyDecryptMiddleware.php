@@ -9,7 +9,6 @@ use Patchlevel\Hydrator\Metadata\ClassMetadata;
 use Patchlevel\Hydrator\Middleware\Middleware;
 use Patchlevel\Hydrator\Middleware\Stack;
 
-/** @experimental */
 final readonly class LegacyCryptographyDecryptMiddleware implements Middleware
 {
     public function __construct(
