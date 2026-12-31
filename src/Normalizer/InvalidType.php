@@ -12,6 +12,10 @@ use function sprintf;
 
 final class InvalidType extends InvalidArgumentException implements HydratorException
 {
+    /**
+     * @param Type<mixed> $expectedType
+     * @param Type<mixed> $name
+     */
     public static function unsupportedType(Type $expectedType, Type $name): self
     {
         return new self(sprintf('Unsupported type "%s", expected "%s".', $name, $expectedType));

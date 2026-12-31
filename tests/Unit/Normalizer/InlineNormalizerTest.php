@@ -89,7 +89,7 @@ final class InlineNormalizerTest extends TestCase
         $this->expectException(InvalidType::class);
 
         $normalizer = new InlineNormalizer(
-            static fn (mixed $value) => $value,
+            static fn (string $value) => $value,
             static fn (string $value) => $value,
         );
 

@@ -77,6 +77,7 @@ final readonly class ArrayNormalizer implements Normalizer, TypeAwareNormalizer,
         $this->normalizer->setHydrator($hydrator);
     }
 
+    /** @param Type<mixed>|null $type */
     public function handleType(Type|null $type): void
     {
         if ($type === null) {

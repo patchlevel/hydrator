@@ -200,6 +200,7 @@ final class AttributeMetadataFactory implements MetadataFactory
         );
     }
 
+    /** @param Type<mixed> $type */
     private function getNormalizer(ReflectionProperty $reflectionProperty, Type $type): Normalizer|null
     {
         $normalizer = $this->findNormalizerOnProperty($reflectionProperty);
@@ -253,6 +254,7 @@ final class AttributeMetadataFactory implements MetadataFactory
         return null;
     }
 
+    /** @param Type<mixed> $type */
     private function inferNormalizerByType(Type $type): Normalizer|null
     {
         if ($type instanceof NullableType) {

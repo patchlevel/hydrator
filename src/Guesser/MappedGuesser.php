@@ -19,7 +19,7 @@ final readonly class MappedGuesser implements Guesser
     /**
      * @param ObjectType<T> $type
      *
-     * @template T
+     * @template T of object
      */
     public function guess(ObjectType $type): Normalizer|null
     {
