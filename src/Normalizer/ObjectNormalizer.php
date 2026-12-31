@@ -64,6 +64,7 @@ final class ObjectNormalizer implements Normalizer, TypeAwareNormalizer, Hydrato
         $this->hydrator = $hydrator;
     }
 
+    /** @param Type<mixed>|null $type */
     public function handleType(Type|null $type): void
     {
         if ($type === null || $this->className !== null) {

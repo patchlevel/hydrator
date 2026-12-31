@@ -56,6 +56,7 @@ final class IdNormalizer implements Normalizer, TypeAwareNormalizer
         return $class::fromString($value);
     }
 
+    /** @param Type<mixed>|null $type */
     public function handleType(Type|null $type): void
     {
         if ($this->idClass !== null || $type === null) {
@@ -73,7 +74,10 @@ final class IdNormalizer implements Normalizer, TypeAwareNormalizer
             );
         }
 
-        $this->idClass = $type->getClassName();
+        /** @var class-string<Id> $className */
+        $className = $type->getClassName();
+
+        $this->idClass = $className;
     }
 
     /** @return class-string<Id> */

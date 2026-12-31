@@ -55,18 +55,6 @@ parameters:
 			path: src/Guesser/BuiltInGuesser.php
 
 		-
-			message: '#^Parameter \#1 \$className of class Patchlevel\\Hydrator\\Normalizer\\ObjectNormalizer constructor expects class\-string\|null, string given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Guesser/BuiltInGuesser.php
-
-		-
-			message: '#^Parameter \#1 \$enum of class Patchlevel\\Hydrator\\Normalizer\\EnumNormalizer constructor expects class\-string\<BackedEnum\>\|null, string given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Guesser/BuiltInGuesser.php
-
-		-
 			message: '#^Method Patchlevel\\Hydrator\\Guesser\\ChainGuesser\:\:guess\(\) has parameter \$type with generic class Symfony\\Component\\TypeInfo\\Type\\ObjectType but does not specify its types\: T$#'
 			identifier: missingType.generics
 			count: 1
@@ -82,12 +70,6 @@ parameters:
 			message: '#^Dead catch \- ReflectionException is never thrown in the try block\.$#'
 			identifier: catch.neverThrown
 			count: 1
-			path: src/Metadata/AttributeMetadataFactory.php
-
-		-
-			message: '#^Parameter \#1 \$class of method Patchlevel\\Hydrator\\Metadata\\AttributeMetadataFactory\:\:findNormalizerOnClass\(\) expects class\-string, string given\.$#'
-			identifier: argument.type
-			count: 3
 			path: src/Metadata/AttributeMetadataFactory.php
 
 		-
@@ -107,18 +89,6 @@ parameters:
 			identifier: argument.type
 			count: 2
 			path: src/Middleware/TransformMiddleware.php
-
-		-
-			message: '#^Property Patchlevel\\Hydrator\\Normalizer\\EnumNormalizer\:\:\$enum \(class\-string\<BackedEnum\>\|null\) does not accept string\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: src/Normalizer/EnumNormalizer.php
-
-		-
-			message: '#^Property Patchlevel\\Hydrator\\Normalizer\\ObjectNormalizer\:\:\$className \(class\-string\|null\) does not accept string\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: src/Normalizer/ObjectNormalizer.php
 
 		-
 			message: '#^Method Patchlevel\\Hydrator\\StackHydrator\:\:middlewaresFor\(\) should return non\-empty\-list\<Patchlevel\\Hydrator\\Middleware\\Middleware\> but returns list\<Patchlevel\\Hydrator\\Middleware\\Middleware\>\.$#'
@@ -167,12 +137,6 @@ parameters:
 			identifier: binaryOp.invalid
 			count: 1
 			path: tests/Unit/Extension/Upcast/UpcastMiddlewareTest.php
-
-		-
-			message: '#^Property Patchlevel\\Hydrator\\Tests\\Unit\\Fixture\\IdNormalizer\:\:\$idClass \(class\-string\<Patchlevel\\Hydrator\\Tests\\Unit\\Fixture\\Id\>\|null\) does not accept string\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: tests/Unit/Fixture/IdNormalizer.php
 
 		-
 			message: '#^Parameter \#1 \$class of method Patchlevel\\Hydrator\\Metadata\\AttributeMetadataFactory\:\:metadata\(\) expects class\-string\<Unknown\>, string given\.$#'

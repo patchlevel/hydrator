@@ -59,6 +59,7 @@ final class EnumNormalizer implements Normalizer, TypeAwareNormalizer
         }
     }
 
+    /** @param Type<mixed>|null $type */
     public function handleType(Type|null $type): void
     {
         if ($this->enum !== null || $type === null) {

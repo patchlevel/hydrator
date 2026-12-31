@@ -85,6 +85,7 @@ final readonly class ArrayShapeNormalizer implements Normalizer, TypeAwareNormal
         }
     }
 
+    /** @param Type<mixed>|null $type */
     public function handleType(Type|null $type): void
     {
         if ($type === null) {

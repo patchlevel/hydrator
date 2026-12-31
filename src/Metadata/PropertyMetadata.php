@@ -11,7 +11,7 @@ use Symfony\Component\TypeInfo\Type;
 /**
  * @phpstan-type serialized = array{
  *     className: class-string,
- *     type: Type,
+ *     type: Type<mixed>,
  *     propertyName: string,
  *     fieldName: string,
  *     normalizer: Normalizer|null,
@@ -22,7 +22,10 @@ final class PropertyMetadata
 {
     public readonly string $propertyName;
 
-    /** @param array<string, mixed> $extras */
+    /**
+     * @param Type<mixed>          $type
+     * @param array<string, mixed> $extras
+     */
     public function __construct(
         public readonly ReflectionProperty $reflection,
         public readonly Type $type,
