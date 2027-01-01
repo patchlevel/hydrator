@@ -38,8 +38,8 @@ final class InlineNormalizer implements Normalizer
 
         try {
             return ($this->normalize)($value);
-        } catch (TypeError) {
-            throw new InvalidType();
+        } catch (TypeError $e) {
+            throw new InvalidType(previous: $e);
         }
     }
 
@@ -56,8 +56,8 @@ final class InlineNormalizer implements Normalizer
 
         try {
             return ($this->denormalize)($value);
-        } catch (TypeError) {
-            throw new InvalidType();
+        } catch (TypeError $e) {
+            throw new InvalidType(previous: $e);
         }
     }
 }

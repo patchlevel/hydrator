@@ -38,9 +38,11 @@ use Patchlevel\Hydrator\Tests\Unit\Fixture\SubId;
 use Patchlevel\Hydrator\Tests\Unit\Fixture\Wrapper;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use ReflectionException;
 use Symfony\Component\TypeInfo\Type;
 
 #[CoversClass(AttributeMetadataFactory::class)]
+#[CoversClass(ClassNotFound::class)]
 final class AttributeMetadataFactoryTest extends TestCase
 {
     public function testEmptyObject(): void
@@ -90,10 +92,14 @@ final class AttributeMetadataFactoryTest extends TestCase
 
     public function testUnknownClass(): void
     {
-        $this->expectException(ClassNotFound::class);
-
         $metadataFactory = new AttributeMetadataFactory();
-        $metadataFactory->metadata('Unknown');
+
+        try {
+            $metadataFactory->metadata('Unknown');
+            self::fail('Expected ClassNotFound to be thrown');
+        } catch (ClassNotFound $e) {
+            self::assertInstanceOf(ReflectionException::class, $e->getPrevious());
+        }
     }
 
     public function testSkipStaticProperties(): void
